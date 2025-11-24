@@ -8,6 +8,19 @@ public class AccessMiddleware(IServiceProvider serviceProvider) : IMiddleware
 
     public async Task InvokeAsync(HttpContext context, RequestDelegate next)
     {
+        if (context.Request.Path.StartsWithSegments("/health"))
+        {
+            await next(context);
+            return;
+        }
+        // ---------------------------
+
+        if (!_access.Any())
+        {
+            await using var scope = serviceProvider.CreateAsyncScope();
+            _access = scope.ServiceProvider.GetRequiredService<LedgerContext>()
+                .Access.ToDictionary(x => x.Name, x => x.Key);
+        }
         if (!_access.Any())
         {
             await using var scope = serviceProvider.CreateAsyncScope();
